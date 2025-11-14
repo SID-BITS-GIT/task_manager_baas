@@ -25,47 +25,144 @@ class _TaskFormScreenState extends State<TaskFormScreen> {
   }
 
   Future<void> _save() async {
-  setState(() => _loading = true);
-
-  if (widget.task == null) {
-    final response = await ParseService.createTask(
-      _title.text,
-      _desc.text,
-    );
-
-    if (response.success) {
+    if (_title.text.trim().isEmpty) {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Task added successfully')),
+        const SnackBar(content: Text("Title cannot be empty")),
       );
-      Navigator.pop(context, true); // go back and trigger refresh
-    } else {
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('Error: ${response.error?.message ?? 'Failed to save task'}')),
-      );
+      return;
     }
-  } else {
-    await ParseService.updateTask(widget.task!.objectId!, _title.text, _desc.text);
-    Navigator.pop(context, true);
+
+    setState(() => _loading = true);
+
+    if (widget.task == null) {
+      final response = await ParseService.createTask(
+        _title.text.trim(),
+        _desc.text.trim(),
+      );
+
+      if (response.success) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('Task added successfully')),
+        );
+        Navigator.pop(context, true);
+      } else {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text('Error: ${response.error?.message ?? 'Failed to save task'}'),
+          ),
+        );
+      }
+    } else {
+      await ParseService.updateTask(
+        widget.task!.objectId!,
+        _title.text.trim(),
+        _desc.text.trim(),
+      );
+      Navigator.pop(context, true);
+    }
+
+    setState(() => _loading = false);
   }
 
-  setState(() => _loading = false);
-}
+  Widget _glassCard({required Widget child}) {
+    return Container(
+      decoration: BoxDecoration(
+        color: Theme.of(context).colorScheme.surface.withOpacity(0.15),
+        borderRadius: BorderRadius.circular(22),
+        border: Border.all(
+          color: Theme.of(context).colorScheme.primary.withOpacity(0.18),
+        ),
+      ),
+      padding: const EdgeInsets.all(18),
+      child: child,
+    );
+  }
 
+  InputDecoration _input(String label, String hint) {
+    return InputDecoration(
+      labelText: label,
+      hintText: hint,
+      filled: true,
+      fillColor: Theme.of(context).brightness == Brightness.dark
+          ? const Color(0xFF0F1114)
+          : Colors.grey[100]!,
+      border: OutlineInputBorder(
+        borderRadius: BorderRadius.circular(14),
+        borderSide: BorderSide.none,
+      ),
+      contentPadding: const EdgeInsets.symmetric(vertical: 14, horizontal: 16),
+    );
+  }
 
   @override
   Widget build(BuildContext context) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+
     return Scaffold(
-      appBar: AppBar(title: Text(widget.task == null ? 'Add Task' : 'Edit Task')),
-      body: Padding(
-        padding: const EdgeInsets.all(20),
+      extendBodyBehindAppBar: true,
+      appBar: AppBar(
+        title: Text(widget.task == null ? "Add Task" : "Edit Task"),
+        centerTitle: true,
+        elevation: 0,
+        backgroundColor: Colors.transparent,
+      ),
+
+      body: SingleChildScrollView(
+        padding: const EdgeInsets.fromLTRB(20, 100, 20, 40),
         child: Column(
           children: [
-            TextField(controller: _title, decoration: const InputDecoration(labelText: 'Title')),
-            TextField(controller: _desc, decoration: const InputDecoration(labelText: 'Description')),
-            const SizedBox(height: 20),
+            _glassCard(
+              child: Column(
+                children: [
+                  TextField(
+                    controller: _title,
+                    decoration: _input("Title", "Enter task title"),
+                  ),
+                  const SizedBox(height: 20),
+                  TextField(
+                    controller: _desc,
+                    maxLines: 5,
+                    decoration: _input("Description", "Enter task details"),
+                  ),
+                ],
+              ),
+            ),
+
+            const SizedBox(height: 30),
+
             _loading
                 ? const CircularProgressIndicator()
-                : ElevatedButton(onPressed: _save, child: const Text('Save Task')),
+                : Container(
+                    width: double.infinity,
+                    height: 52,
+                    decoration: BoxDecoration(
+                      borderRadius: BorderRadius.circular(16),
+                      gradient: LinearGradient(
+                        colors: [
+                          Theme.of(context).colorScheme.primary.withOpacity(.8),
+                          Theme.of(context).colorScheme.secondary.withOpacity(.8),
+                        ],
+                      ),
+                    ),
+                    child: ElevatedButton(
+                      onPressed: _save,
+                      style: ElevatedButton.styleFrom(
+                        backgroundColor: Colors.transparent,
+                        shadowColor: Colors.transparent,
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(16),
+                        ),
+                      ),
+                      child: const Text(
+                        "Save Task",
+                        style: TextStyle(
+                          color: Colors.white,
+                          fontWeight: FontWeight.bold,
+                          fontSize: 16,
+                        ),
+                      ),
+                    ),
+                  ),
           ],
         ),
       ),

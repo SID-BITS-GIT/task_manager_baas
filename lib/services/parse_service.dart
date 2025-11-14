@@ -88,4 +88,18 @@ class ParseService {
     final task = ParseObject('Task')..objectId = id;
     await task.delete();
   }
+
+  // MARK AS COMPLETE
+  static Future<void> markTaskCompleted(String id) async {
+    final task = ParseObject('Task')..objectId = id;
+    task.set('completed', 'yes');
+    await task.save();
+  }
+
+  // MARK AS INCOMPLETE
+  static Future<void> markTaskIncomplete(String id) async {
+    final task = ParseObject('Task')..objectId = id;
+    task.set('completed', 'no');
+    await task.save();
+  }
 }
